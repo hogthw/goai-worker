@@ -8,4 +8,4 @@ GAS_EMAIL_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbw4EmEfXusFWKDr
 [[d1_databases]]
 binding = "DB"
 database_name = "novaai-db"
-database_id = "REPLACE_WITH_YOUR_CLOUDFLARE_D1_DATABASE_ID"
+database_id = "f5ca879e-5083-4843-96e4-fb523e2d8b8d"
