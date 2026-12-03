@@ -1,0 +1,11 @@
+name = "novaai-workspace"
+compatibility_date = "2025-02-01"
+pages_build_output_dir = "dist"
+
+[vars]
+GAS_EMAIL_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbw4EmEfXusFWKDra0UqKx7IuoAHCDwO9jJeZz87aKmrPX3R_MXEWOqsoEh2i57ymeL9/exec"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "novaai-db"
+database_id = "REPLACE_WITH_YOUR_CLOUDFLARE_D1_DATABASE_ID"
