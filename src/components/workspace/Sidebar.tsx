@@ -231,28 +231,73 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
             {(() => {
               const hasCustomKey = Boolean(authSession.workspace?.has_custom_openrouter_key);
-              const limit = Math.max(1, authSession.user.token_limit || 0);
-              const used = authSession.user.tokens_used || 0;
-              const pct = hasCustomKey ? 100 : Math.min(100, Math.round((used / limit) * 100));
+              const wsQuota =
+                authSession.workspace?.total_token_quota || authSession.user.token_limit || 200_000;
+              const wsUsed = authSession.workspace?.tokens_used ?? authSession.user.tokens_used ?? 0;
+              const userLimit = authSession.user.token_limit || 0;
+              const userUsed = authSession.user.tokens_used || 0;
+              const showPersonalLine =
+                !hasCustomKey && userLimit > 0 && userLimit < wsQuota;
+              const pct = hasCustomKey
+                ? 100
+                : Math.min(100, Math.round((wsUsed / Math.max(1, wsQuota)) * 100));
+              const isExhausted =
+                !hasCustomKey &&
+                (wsUsed >= wsQuota || (userLimit > 0 && userUsed >= userLimit));
+
               return (
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between text-[10.5px]">
-                    <span className="inline-flex items-center gap-1 font-medium text-slate-500 dark:text-slate-400">
-                      <Zap className={`w-3 h-3 ${hasCustomKey ? 'text-emerald-500' : 'text-indigo-500'}`} />
-                      <span>{hasCustomKey ? 'Key riêng • Đã dùng' : 'Hạn mức Token'}</span>
-                    </span>
-                    <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">
-                      {hasCustomKey
-                        ? `${used.toLocaleString()} (∞)`
-                        : `${used.toLocaleString()} / ${authSession.user.token_limit.toLocaleString()}`}
-                    </span>
-                  </div>
+                <div className="space-y-1.5">
+                  {hasCustomKey ? (
+                    <div className="flex items-center justify-between text-[10.5px]">
+                      <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-300">
+                        <Zap className="w-3 h-3 text-emerald-500" />
+                        <span>BYOK • Không giới hạn</span>
+                      </span>
+                      <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                        ∞
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="space-y-0.5">
+                      <div className="flex items-center justify-between gap-1 text-[10.5px]">
+                        <span className="inline-flex items-center gap-1 font-semibold text-slate-600 dark:text-slate-300">
+                          <Zap
+                            className={`w-3 h-3 ${
+                              isExhausted ? 'text-rose-500' : 'text-indigo-500'
+                            }`}
+                          />
+                          <span>Gói miễn phí</span>
+                        </span>
+                        <span
+                          className={`font-mono text-[10px] font-bold ${
+                            isExhausted
+                              ? 'text-rose-600 dark:text-rose-400'
+                              : 'text-slate-600 dark:text-slate-300'
+                          }`}
+                        >
+                          {pct}%
+                        </span>
+                      </div>
+                      <div className="text-[10.5px] font-medium text-slate-700 dark:text-slate-200 leading-snug">
+                        Đã dùng{' '}
+                        <span className="font-mono font-bold">
+                          {wsUsed.toLocaleString('vi-VN')}
+                        </span>{' '}
+                        /{' '}
+                        <span className="font-mono font-bold">
+                          {wsQuota.toLocaleString('vi-VN')}
+                        </span>{' '}
+                        tokens miễn phí
+                      </div>
+                    </div>
+                  )}
+
                   <div className="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all ${
                         hasCustomKey
                           ? 'bg-emerald-500'
-                          : pct >= 95
+                          : pct >= 95 || isExhausted
                           ? 'bg-rose-500'
                           : pct >= 75
                           ? 'bg-amber-500'
@@ -261,6 +306,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       style={{ width: `${pct}%` }}
                     />
                   </div>
+
+                  {showPersonalLine && (
+                    <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400">
+                      <span>Hạn mức cá nhân:</span>
+                      <span className="font-mono font-semibold">
+                        {userUsed.toLocaleString('vi-VN')} / {userLimit.toLocaleString('vi-VN')}
+                      </span>
+                    </div>
+                  )}
                 </div>
               );
             })()}
@@ -271,13 +325,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onOpenTopupModal();
                 onCloseMobile();
               }}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-violet-50 dark:bg-violet-950/50 border border-violet-200/80 dark:border-violet-800/70 text-violet-800 dark:text-violet-300 hover:bg-violet-100/80 dark:hover:bg-violet-900/50 transition-colors"
+              className={`w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors ${
+                authSession.workspace?.has_custom_openrouter_key
+                  ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200/80 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100/80'
+                  : 'bg-violet-50 dark:bg-violet-950/50 border-violet-200/80 dark:border-violet-800/70 text-violet-800 dark:text-violet-300 hover:bg-violet-100/80 dark:hover:bg-violet-900/50'
+              }`}
             >
-              <KeyRound className="w-3.5 h-3.5" />
-              <span>
+              <KeyRound className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">
                 {authSession.workspace?.has_custom_openrouter_key
                   ? 'Quản lý OpenRouter Key riêng'
-                  : 'Kết nối OpenRouter Key riêng'}
+                  : 'Gắn API Key riêng (Không giới hạn)'}
               </span>
             </button>
 
@@ -343,8 +401,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           : 'text-slate-800 dark:text-slate-100'
                       }`}
                     >
-                      {guestUsage.tokens_used.toLocaleString()} /{' '}
-                      {guestUsage.limit.toLocaleString()} tokens
+                      {guestUsage.tokens_used.toLocaleString('vi-VN')} /{' '}
+                      {guestUsage.limit.toLocaleString('vi-VN')} tokens
                     </span>
                   </div>
                   <div className="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
@@ -367,10 +425,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     void onGoogleSignIn();
                     onCloseMobile();
                   }}
-                  className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 text-[11.5px] font-semibold shadow-sm transition-all"
+                  className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 text-[11px] font-semibold shadow-sm transition-all"
                 >
-                  <LogIn className="w-3.5 h-3.5" />
-                  <span>Đăng nhập Google để nhận thêm</span>
+                  <LogIn className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">Đăng nhập Google (Nhận 200K)</span>
                 </button>
               </div>
             );
@@ -418,6 +476,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {googlePluginConnected ? 'Đã kết nối' : 'Kết nối'}
           </span>
         </button>
+
+        {/* Subtle Legal Links for Google OAuth Verification */}
+        <div className="flex items-center justify-center gap-2.5 pt-0.5 text-[10.5px] text-slate-400 dark:text-slate-500">
+          <a
+            href="/privacy"
+            className="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline underline-offset-2 transition-colors"
+          >
+            Chính sách bảo mật
+          </a>
+          <span>•</span>
+          <a
+            href="/terms"
+            className="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline underline-offset-2 transition-colors"
+          >
+            Điều khoản dịch vụ
+          </a>
+        </div>
       </div>
     </aside>
   );

@@ -14,7 +14,6 @@ import {
   ensureWorkspaceInviteCode,
   evaluateQuotaStatus,
   getUserByEmail,
-  getWorkspaceActiveAllocatedTokens,
   getWorkspaceById,
   getWorkspaceByInviteCode,
   insertUser,
@@ -119,10 +118,11 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
           token_limit: Math.max(defaultWs.total_token_quota, DEFAULT_WORKSPACE_TOKEN_QUOTA),
         });
       } else if (invitedWorkspace) {
-        // Auto-join workspace directly via valid Invite Link / Code
-        const allocated = await getWorkspaceActiveAllocatedTokens(env.DB, invitedWorkspace.id);
-        const remaining = Math.max(0, invitedWorkspace.total_token_quota - allocated);
-        const safeLimit = Math.min(DEFAULT_MEMBER_TOKEN_LIMIT, remaining);
+        // Auto-join workspace directly via valid Invite Link / Code (status = 'active', 50,000 personal limit sharing workspace pool)
+        const memberDefaultLimit =
+          invitedWorkspace.total_token_quota > 0
+            ? Math.min(DEFAULT_MEMBER_TOKEN_LIMIT, invitedWorkspace.total_token_quota)
+            : DEFAULT_MEMBER_TOKEN_LIMIT;
 
         user = await insertUser(env.DB, profile, {
           email,
@@ -131,7 +131,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
           role: 'member',
           status: 'active',
           workspace_id: invitedWorkspace.id,
-          token_limit: safeLimit,
+          token_limit: memberDefaultLimit,
         });
       } else {
         // Brand-new user without workspace -> enters Onboarding screen
@@ -171,16 +171,13 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
         }
       } else if (!user.workspace_id && invitedWorkspace) {
         // Existing user without workspace clicked a valid invite link -> auto-join
-        const allocated = await getWorkspaceActiveAllocatedTokens(
-          env.DB,
-          invitedWorkspace.id,
-          user.id
-        );
-        const remaining = Math.max(0, invitedWorkspace.total_token_quota - allocated);
-        const safeLimit = Math.min(DEFAULT_MEMBER_TOKEN_LIMIT, remaining);
+        const memberDefaultLimit =
+          invitedWorkspace.total_token_quota > 0
+            ? Math.min(DEFAULT_MEMBER_TOKEN_LIMIT, invitedWorkspace.total_token_quota)
+            : DEFAULT_MEMBER_TOKEN_LIMIT;
 
         sets.push('workspace_id = ?', 'role = ?', 'token_limit = ?');
-        vals.push(invitedWorkspace.id, 'member', safeLimit);
+        vals.push(invitedWorkspace.id, 'member', memberDefaultLimit);
         if (profile.userCols.has('status')) {
           sets.push('status = ?');
           vals.push('active');

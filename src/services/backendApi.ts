@@ -12,6 +12,8 @@ import {
 } from '../types';
 
 export const GUEST_DAILY_LIMIT = 5_000;
+export const FREE_WORKSPACE_TRIAL_QUOTA = 200_000;
+export const DEFAULT_MEMBER_TOKEN_LIMIT = 50_000;
 
 export const TOKEN_PACKAGE_OPTIONS: Array<{
   id: TokenPackageId;
@@ -229,13 +231,15 @@ export async function submitWorkspaceOnboarding(
         action: 'create_workspace';
         name: string;
         domain?: string;
-        package_id: TokenPackageId;
+        package_id?: TokenPackageId;
       }
     | { action: 'join_by_code'; invite_code: string }
     | { action: 'request_join'; workspace_id: string }
     | { action: 'cancel_request' }
 ): Promise<OnboardingMutationResponse> {
-  const res = await fetch('/api/workspaces/onboarding', {
+  const endpoint =
+    payload.action === 'create_workspace' ? '/api/workspaces' : '/api/workspaces/onboarding';
+  const res = await fetch(endpoint, {
     method: 'POST',
     headers: authHeaders(sessionToken),
     body: JSON.stringify(payload),
@@ -482,7 +486,10 @@ export async function checkChatQuotaFromApi(
           allowed: false,
           isGuest: true,
           errorCode: 'GUEST_LIMIT_EXCEEDED',
-          message: String(data.message || 'Bạn đã dùng hết 5.000 tokens dùng thử miễn phí hôm nay.'),
+          message: String(
+            data.message ||
+              'Bạn đã dùng hết 5.000 tokens dùng thử miễn phí hôm nay. Đăng nhập Google để nhận gói Token trải nghiệm lớn hơn (100.000 – 200.000 tokens miễn phí)!'
+          ),
           guestUsage,
           backendAvailable: true,
         };

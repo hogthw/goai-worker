@@ -66,7 +66,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
         return jsonResponse(
           {
             error: 'GUEST_LIMIT_EXCEEDED',
-            message: `Bạn đã dùng hết ${GUEST_DAILY_LIMIT.toLocaleString()} tokens dùng thử miễn phí hôm nay. Đăng nhập Google để tiếp tục.`,
+            message: `Bạn đã dùng hết ${GUEST_DAILY_LIMIT.toLocaleString()} tokens dùng thử miễn phí hôm nay. Đăng nhập Google để nhận gói Token trải nghiệm lớn hơn (100.000 – 200.000 tokens miễn phí)!`,
             isGuest: true,
             tokens_used: guest.tokens_used,
             limit: GUEST_DAILY_LIMIT,
@@ -142,19 +142,26 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
         );
       }
 
-      const customKey = await getWorkspaceCustomOpenRouterKey(env.DB, workspace.id);
-      if (customKey) {
-        // Workspace BYOK key: bypass system quota ceiling (still tracks usage stats)
-        activeOpenRouterKey = customKey;
+      // Priority 1: Workspace custom_openrouter_key (or user-provided X-OpenRouter-Key header) -> Unlimited (skip system quota)
+      const headerCustomKey = (request.headers.get('X-OpenRouter-Key') || '').trim();
+      const workspaceCustomKey = await getWorkspaceCustomOpenRouterKey(env.DB, workspace.id);
+      const resolvedCustomKey =
+        workspaceCustomKey || (headerCustomKey.startsWith('sk-or-') ? headerCustomKey : '');
+
+      if (resolvedCustomKey) {
+        // BYOK key: bypass system quota completely
+        activeOpenRouterKey = resolvedCustomKey;
         usingCustomKey = true;
       } else {
-        // System default key: enforce strict user & workspace quota limits
+        // Priority 2 & 3: Use system OPENROUTER_API_KEY and enforce free trial token quota (200,000 tokens)
         const quotaStatus = evaluateQuotaStatus(user, workspace);
         if (!quotaStatus.allowed) {
           return jsonResponse(
             {
               error: quotaStatus.code || 'QUOTA_EXCEEDED',
-              message: quotaStatus.reason,
+              message:
+                quotaStatus.reason ||
+                'Bạn đã dùng hết gói Token miễn phí trải nghiệm. Hãy gắn OpenRouter API Key của riêng bạn (BYOK) để tiếp tục sử dụng không giới hạn.',
               user,
               workspace,
               quotaStatus,
@@ -169,7 +176,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
             {
               error: 'MISSING_OPENROUTER_KEY',
               message:
-                'Chưa cấu hình OpenRouter API Key trên hệ thống. Hãy kết nối OpenRouter API Key riêng cho Workspace để sử dụng ngay không giới hạn.',
+                'Chưa cấu hình OpenRouter API Key trên hệ thống. Hãy gắn OpenRouter API Key riêng của bạn (BYOK) để sử dụng ngay không giới hạn.',
               user,
               workspace,
               quotaStatus,
@@ -359,7 +366,8 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
                   .bind(...vals)
               );
             }
-            if (totalTokens > 0) {
+            // Only deduct from free trial quota counters when using system key (BYOK does not burn free quota)
+            if (totalTokens > 0 && !usingCustomKey) {
               const userSql = profile.userCols.has('updated_at')
                 ? "UPDATE users SET tokens_used = COALESCE(tokens_used, 0) + ?, updated_at = datetime('now') WHERE id = ?"
                 : 'UPDATE users SET tokens_used = COALESCE(tokens_used, 0) + ? WHERE id = ?';

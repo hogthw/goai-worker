@@ -12,18 +12,19 @@ import {
   RefreshCw,
   Search,
   Send,
+  Sparkles,
   Sun,
   Users,
   XCircle,
+  Zap,
 } from 'lucide-react';
-import { AuthSession, PublicWorkspaceSearchItem, TokenPackageId } from '../../types';
+import { AuthSession, PublicWorkspaceSearchItem } from '../../types';
 import {
   refreshAuthSession,
   saveAuthSession,
   savePendingInviteCode,
   searchWorkspacesForJoin,
   submitWorkspaceOnboarding,
-  TOKEN_PACKAGE_OPTIONS,
 } from '../../services/backendApi';
 
 interface WorkspaceOnboardingPageProps {
@@ -45,9 +46,8 @@ export const WorkspaceOnboardingPage: React.FC<WorkspaceOnboardingPageProps> = (
   onSignOut,
   onNotify,
 }) => {
-  // Choice A: Create new workspace
+  // Choice A: Create new workspace (Instant Self-Service Active + 200,000 Free Tokens)
   const [companyName, setCompanyName] = useState('');
-  const [selectedPackage, setSelectedPackage] = useState<TokenPackageId>('starter');
   const [creating, setCreating] = useState(false);
 
   // Choice B: Join existing workspace (by code or search by name)
@@ -118,7 +118,6 @@ export const WorkspaceOnboardingPage: React.FC<WorkspaceOnboardingPageProps> = (
       const res = await submitWorkspaceOnboarding(authSession.sessionToken, {
         action: 'create_workspace',
         name: companyName.trim(),
-        package_id: selectedPackage,
       });
       onSessionUpdated({
         sessionToken: res.sessionToken,
@@ -129,8 +128,8 @@ export const WorkspaceOnboardingPage: React.FC<WorkspaceOnboardingPageProps> = (
       });
       onNotify(
         'success',
-        'Đã gửi yêu cầu tạo Workspace mới',
-        res.message || 'Workspace đang chờ Super Admin phê duyệt kích hoạt.'
+        'Khởi tạo Workspace thành công!',
+        res.message || 'Workspace đã được kích hoạt ngay với 200.000 tokens trải nghiệm miễn phí.'
       );
     } catch (err) {
       onNotify(
@@ -421,7 +420,7 @@ export const WorkspaceOnboardingPage: React.FC<WorkspaceOnboardingPageProps> = (
                         Tạo Workspace mới
                       </h2>
                       <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
-                        Khởi tạo không gian AI riêng cho công ty/đội nhóm của bạn. Workspace mới sẽ ở trạng thái <strong>chờ Super Admin duyệt</strong> trước khi kích hoạt.
+                        <strong>Khởi tạo tức thì — Tặng ngay 200.000 Tokens trải nghiệm miễn phí.</strong>
                       </p>
                     </div>
                   </div>
@@ -441,34 +440,30 @@ export const WorkspaceOnboardingPage: React.FC<WorkspaceOnboardingPageProps> = (
                       />
                     </div>
 
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                        Chọn gói Token mong muốn <span className="text-rose-500">*</span>
-                      </label>
-                      <div className="grid grid-cols-3 gap-2">
-                        {TOKEN_PACKAGE_OPTIONS.map((pkg) => {
-                          const active = selectedPackage === pkg.id;
-                          return (
-                            <button
-                              key={pkg.id}
-                              type="button"
-                              onClick={() => setSelectedPackage(pkg.id)}
-                              className={`p-2.5 rounded-xl border text-left transition-all ${
-                                active
-                                  ? 'border-violet-500 bg-violet-50/80 dark:bg-violet-950/50 ring-2 ring-violet-500/20'
-                                  : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/40 hover:border-violet-300 dark:hover:border-violet-700'
-                              }`}
-                            >
-                              <div className="text-xs font-bold text-slate-900 dark:text-white">
-                                {pkg.name}
-                              </div>
-                              <div className="text-[11px] font-mono font-semibold text-violet-600 dark:text-violet-400 mt-0.5">
-                                {pkg.tokensLabel}
-                              </div>
-                            </button>
-                          );
-                        })}
+                    <div className="p-3.5 rounded-xl bg-gradient-to-br from-violet-50/90 via-indigo-50/60 to-white dark:from-violet-950/40 dark:via-indigo-950/30 dark:to-slate-950 border border-violet-200/80 dark:border-violet-800/70 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-violet-800 dark:text-violet-300">
+                          <Sparkles className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400" />
+                          <span>Gói trải nghiệm Self-Service miễn phí</span>
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                          Kích hoạt ngay
+                        </span>
                       </div>
+                      <ul className="space-y-1 text-[11.5px] text-slate-600 dark:text-slate-300">
+                        <li className="flex items-center gap-1.5">
+                          <Zap className="w-3 h-3 text-amber-500 shrink-0" />
+                          <span>
+                            Tặng sẵn <strong>200.000 Tokens miễn phí</strong> để dùng ngay với team
+                          </span>
+                        </li>
+                        <li className="flex items-center gap-1.5">
+                          <KeyRound className="w-3 h-3 text-violet-500 shrink-0" />
+                          <span>
+                            Hết gói tặng có thể gắn <strong>OpenRouter API Key riêng (BYOK)</strong> dùng không giới hạn
+                          </span>
+                        </li>
+                      </ul>
                     </div>
 
                     <button
@@ -481,13 +476,13 @@ export const WorkspaceOnboardingPage: React.FC<WorkspaceOnboardingPageProps> = (
                       ) : (
                         <Building2 className="w-4 h-4" />
                       )}
-                      <span>Đăng ký tạo Workspace mới</span>
+                      <span>Tạo Workspace mới ngay</span>
                     </button>
                   </form>
                 </div>
 
                 <div className="pt-3 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-400">
-                  Sau khi Super Admin phê duyệt, bạn tự động trở thành <strong>Workspace Admin</strong> của không gian này.
+                  Kích hoạt tự động 100% — bạn trở thành <strong>Workspace Admin</strong> và vào thẳng không gian Chat ngay lập tức.
                 </div>
               </div>
 
@@ -638,6 +633,25 @@ export const WorkspaceOnboardingPage: React.FC<WorkspaceOnboardingPageProps> = (
           </div>
         )}
       </main>
+
+      {/* Legal Footer */}
+      <footer className="py-4 px-4 border-t border-slate-200/75 dark:border-slate-800/80 text-center text-[11.5px] text-slate-500 dark:text-slate-400">
+        <div className="inline-flex items-center gap-3">
+          <a
+            href="/privacy"
+            className="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline underline-offset-2 transition-colors"
+          >
+            Chính sách bảo mật
+          </a>
+          <span className="text-slate-300 dark:text-slate-700">•</span>
+          <a
+            href="/terms"
+            className="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline underline-offset-2 transition-colors"
+          >
+            Điều khoản dịch vụ
+          </a>
+        </div>
+      </footer>
     </div>
   );
 };

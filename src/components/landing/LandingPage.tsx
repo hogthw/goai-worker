@@ -717,7 +717,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               All-in-One BYOK AI Workspace — Tự chủ API Key, Bảo mật Zero-Data Retention.
             </p>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+              <a
+                href="/privacy"
+                className="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline underline-offset-2 transition-colors"
+              >
+                Chính sách bảo mật
+              </a>
+              <span className="text-slate-300 dark:text-slate-700">•</span>
+              <a
+                href="/terms"
+                className="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline underline-offset-2 transition-colors"
+              >
+                Điều khoản dịch vụ
+              </a>
+            </div>
             <button
               type="button"
               onClick={() => onEnterWorkspace()}

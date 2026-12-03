@@ -74,7 +74,7 @@ export const WorkspaceAdminPage: React.FC<WorkspaceAdminPageProps> = ({
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteName, setInviteName] = useState('');
   const [inviteRole, setInviteRole] = useState<'member' | 'workspace_admin'>('member');
-  const [inviteLimit, setInviteLimit] = useState('100000');
+  const [inviteLimit, setInviteLimit] = useState('50000');
   const [inviting, setInviting] = useState(false);
 
   // Inline active member edits
@@ -103,7 +103,7 @@ export const WorkspaceAdminPage: React.FC<WorkspaceAdminPageProps> = ({
 
     const pLim: Record<string, string> = {};
     const pRole: Record<string, 'member' | 'workspace_admin'> = {};
-    const suggestedLimit = Math.min(100_000, payload.remaining_allocatable_tokens);
+    const suggestedLimit = Math.min(50_000, payload.remaining_allocatable_tokens);
     for (const pm of payload.pending_members || []) {
       pLim[pm.id] = String(pm.token_limit > 0 ? pm.token_limit : suggestedLimit);
       pRole[pm.id] = 'member';
@@ -285,7 +285,7 @@ export const WorkspaceAdminPage: React.FC<WorkspaceAdminPageProps> = ({
       setInviteEmail('');
       setInviteName('');
       setInviteRole('member');
-      setInviteLimit(String(Math.min(100_000, updated.remaining_allocatable_tokens)));
+      setInviteLimit(String(Math.min(50_000, updated.remaining_allocatable_tokens)));
       onNotify('success', 'Đã mời thành viên mới', `${inviteEmail.trim()} đã được thêm vào Workspace.`);
     } catch (err) {
       onNotify('error', 'Không thể mời thành viên', err instanceof Error ? err.message : undefined);
@@ -384,10 +384,18 @@ export const WorkspaceAdminPage: React.FC<WorkspaceAdminPageProps> = ({
             <button
               type="button"
               onClick={() => setTopupModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-violet-50 dark:bg-violet-950/60 border border-violet-200 dark:border-violet-800 text-violet-800 dark:text-violet-300 hover:bg-violet-100 transition-colors"
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
+                ws?.has_custom_openrouter_key
+                  ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100'
+                  : 'bg-violet-50 dark:bg-violet-950/60 border-violet-200 dark:border-violet-800 text-violet-800 dark:text-violet-300 hover:bg-violet-100'
+              }`}
             >
               <KeyRound className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">OpenRouter Key</span>
+              <span className="hidden sm:inline">
+                {ws?.has_custom_openrouter_key
+                  ? 'BYOK đang bật (∞)'
+                  : 'Gắn API Key riêng (Không giới hạn)'}
+              </span>
             </button>
           )}
           {authSession?.user.role === 'super_admin' && (
@@ -455,6 +463,15 @@ export const WorkspaceAdminPage: React.FC<WorkspaceAdminPageProps> = ({
                 Về không gian chat
               </button>
             </div>
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-center gap-3 text-[11px] text-slate-400">
+              <a href="/privacy" className="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline">
+                Chính sách bảo mật
+              </a>
+              <span>•</span>
+              <a href="/terms" className="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline">
+                Điều khoản dịch vụ
+              </a>
+            </div>
           </div>
         ) : (
           <>
@@ -469,6 +486,64 @@ export const WorkspaceAdminPage: React.FC<WorkspaceAdminPageProps> = ({
                   Thử lại
                 </button>
               </div>
+            )}
+
+            {/* Self-Service Free Quota & BYOK Banner */}
+            {ws && (
+              <section
+                className={`p-4 rounded-2xl border shadow-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                  ws.has_custom_openrouter_key
+                    ? 'bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-200/90 dark:border-emerald-800/70'
+                    : 'bg-white dark:bg-slate-900 border-slate-200/85 dark:border-slate-800'
+                }`}
+              >
+                <div className="space-y-1.5 flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs font-bold text-slate-900 dark:text-white">
+                      {ws.has_custom_openrouter_key
+                        ? 'Đã kích hoạt OpenRouter API Key riêng (BYOK — Không giới hạn)'
+                        : `Gói Token miễn phí: Đã dùng ${ws.tokens_used.toLocaleString('vi-VN')} / ${ws.total_token_quota.toLocaleString('vi-VN')} tokens`}
+                    </span>
+                    {ws.has_custom_openrouter_key && ws.custom_openrouter_key_masked && (
+                      <span className="px-2 py-0.5 rounded-md bg-white/80 dark:bg-slate-950 text-[11px] font-mono text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                        {ws.custom_openrouter_key_masked}
+                      </span>
+                    )}
+                  </div>
+                  {!ws.has_custom_openrouter_key && (
+                    <div className="max-w-md h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all ${
+                          ws.tokens_used >= ws.total_token_quota
+                            ? 'bg-rose-500'
+                            : ws.tokens_used / Math.max(1, ws.total_token_quota) >= 0.75
+                            ? 'bg-amber-500'
+                            : 'bg-gradient-to-r from-indigo-500 to-violet-500'
+                        }`}
+                        style={{
+                          width: `${Math.min(
+                            100,
+                            Math.round((ws.tokens_used / Math.max(1, ws.total_token_quota)) * 100)
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setTopupModalOpen(true)}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 shadow-sm shrink-0 transition-all"
+                >
+                  <KeyRound className="w-3.5 h-3.5" />
+                  <span>
+                    {ws.has_custom_openrouter_key
+                      ? 'Quản lý API Key (BYOK)'
+                      : 'Gắn API Key riêng (Không giới hạn)'}
+                  </span>
+                </button>
+              </section>
             )}
 
             {/* KPI Quota Summary */}

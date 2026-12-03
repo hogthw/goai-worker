@@ -237,7 +237,13 @@ export interface ToastItem {
   description?: string;
 }
 
-export type AppView = 'landing' | 'workspace' | 'super-admin' | 'workspace-admin';
+export type AppView =
+  | 'landing'
+  | 'workspace'
+  | 'super-admin'
+  | 'workspace-admin'
+  | 'privacy'
+  | 'terms';
 
 export type UserRole = 'super_admin' | 'workspace_admin' | 'member';
 export type UserStatus = 'active' | 'pending';

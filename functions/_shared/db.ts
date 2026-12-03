@@ -11,7 +11,8 @@ import {
 
 export const SUPER_ADMIN_EMAIL = 'hogthawne@gmail.com';
 export const DEFAULT_WORKSPACE_ID = 'ws-default';
-export const DEFAULT_MEMBER_TOKEN_LIMIT = 100_000;
+export const FREE_WORKSPACE_TRIAL_QUOTA = 200_000;
+export const DEFAULT_MEMBER_TOKEN_LIMIT = 50_000;
 export const DEFAULT_WORKSPACE_TOKEN_QUOTA = 5_000_000;
 export const GUEST_DAILY_LIMIT = 5_000;
 
@@ -111,7 +112,7 @@ export async function ensureSchemaAndProfile(db: D1Database): Promise<SchemaProf
           invite_code TEXT UNIQUE,
           custom_openrouter_key TEXT DEFAULT '',
           status TEXT NOT NULL DEFAULT 'active',
-          total_token_quota INTEGER NOT NULL DEFAULT 5000000,
+          total_token_quota INTEGER NOT NULL DEFAULT 200000,
           tokens_used INTEGER NOT NULL DEFAULT 0,
           created_at TEXT NOT NULL DEFAULT (datetime('now')),
           updated_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -166,7 +167,7 @@ export async function ensureSchemaAndProfile(db: D1Database): Promise<SchemaProf
           picture TEXT DEFAULT '',
           role TEXT NOT NULL DEFAULT 'member',
           workspace_id TEXT DEFAULT NULL,
-          token_limit INTEGER NOT NULL DEFAULT 100000,
+          token_limit INTEGER NOT NULL DEFAULT 50000,
           tokens_used INTEGER NOT NULL DEFAULT 0,
           status TEXT NOT NULL DEFAULT 'active',
           created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -792,7 +793,8 @@ export function evaluateQuotaStatus(
     return {
       allowed: false,
       code: 'QUOTA_EXCEEDED',
-      reason: `Workspace "${workspace.name}" đã dùng hết hạn mức ${workspace.total_token_quota.toLocaleString()} tokens. Hãy kết nối OpenRouter API Key riêng để sử dụng không giới hạn.`,
+      reason:
+        'Bạn đã dùng hết gói Token miễn phí trải nghiệm. Hãy gắn OpenRouter API Key của riêng bạn (BYOK) để tiếp tục sử dụng không giới hạn.',
       userRemaining,
       workspaceRemaining,
     };
@@ -802,7 +804,8 @@ export function evaluateQuotaStatus(
     return {
       allowed: false,
       code: 'QUOTA_EXCEEDED',
-      reason: `Tài khoản của bạn đã dùng hết hạn mức ${user.token_limit.toLocaleString()} tokens. Hãy kết nối OpenRouter API Key riêng cho Workspace hoặc yêu cầu cấp thêm hạn mức.`,
+      reason:
+        'Bạn đã dùng hết gói Token miễn phí trải nghiệm. Hãy gắn OpenRouter API Key của riêng bạn (BYOK) để tiếp tục sử dụng không giới hạn.',
       userRemaining,
       workspaceRemaining,
     };

@@ -337,6 +337,15 @@ export const SuperAdminPage: React.FC<SuperAdminPageProps> = ({
                 Về không gian chat
               </button>
             </div>
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-center gap-3 text-[11px] text-slate-400">
+              <a href="/privacy" className="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline">
+                Chính sách bảo mật
+              </a>
+              <span>•</span>
+              <a href="/terms" className="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline">
+                Điều khoản dịch vụ
+              </a>
+            </div>
           </div>
         ) : (
           <>

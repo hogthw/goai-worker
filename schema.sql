@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS workspaces (
   invite_code TEXT UNIQUE,
   custom_openrouter_key TEXT DEFAULT '',
   status TEXT NOT NULL DEFAULT 'active', -- 'active' | 'pending' | 'locked'
-  total_token_quota INTEGER NOT NULL DEFAULT 1000000,
+  total_token_quota INTEGER NOT NULL DEFAULT 200000,
   tokens_used INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS users (
   picture TEXT DEFAULT '',
   role TEXT NOT NULL DEFAULT 'member', -- 'super_admin' | 'workspace_admin' | 'member'
   workspace_id TEXT DEFAULT NULL,
-  token_limit INTEGER NOT NULL DEFAULT 100000,
+  token_limit INTEGER NOT NULL DEFAULT 50000,
   tokens_used INTEGER NOT NULL DEFAULT 0,
   status TEXT NOT NULL DEFAULT 'active', -- 'active' | 'pending'
   created_at TEXT NOT NULL DEFAULT (datetime('now')),

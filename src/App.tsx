@@ -31,6 +31,7 @@ import { WorkspaceApp } from './components/workspace/WorkspaceApp';
 import { SuperAdminPage } from './components/admin/SuperAdminPage';
 import { WorkspaceAdminPage } from './components/admin/WorkspaceAdminPage';
 import { WorkspaceOnboardingPage } from './components/onboarding/WorkspaceOnboardingPage';
+import { LegalPage } from './components/legal/LegalPage';
 import { ToastContainer } from './components/ToastContainer';
 
 interface LaunchIntent {
@@ -52,6 +53,8 @@ function getRouteFromLocation(): {
     savePendingInviteCode(inviteCode);
   }
 
+  if (path === '/privacy' || path === '/privacy.html') return { view: 'privacy' };
+  if (path === '/terms' || path === '/terms.html') return { view: 'terms' };
   if (path === '/super-admin') return { view: 'super-admin' };
   if (path === '/workspace-admin') return { view: 'workspace-admin', workspaceId };
   if (path === '/workspace' || path === '/join' || inviteCode || window.location.hash === '#workspace') {
@@ -126,7 +129,11 @@ export function App() {
   // Update document title
   useEffect(() => {
     const activeWorkspaceTitle = authSession?.workspace?.name || 'GOAI WORKER';
-    if (view === 'super-admin') {
+    if (view === 'privacy') {
+      document.title = `Chính sách bảo mật / Privacy Policy — ${activeWorkspaceTitle}`;
+    } else if (view === 'terms') {
+      document.title = `Điều khoản dịch vụ / Terms of Service — ${activeWorkspaceTitle}`;
+    } else if (view === 'super-admin') {
       document.title = `Super Admin — ${activeWorkspaceTitle}`;
     } else if (view === 'workspace-admin') {
       document.title = `Workspace Admin — ${activeWorkspaceTitle}`;
@@ -159,6 +166,8 @@ export function App() {
     setAdminTargetWorkspaceId(workspaceId);
     let url = '/';
     if (target === 'workspace') url = '/workspace';
+    else if (target === 'privacy') url = '/privacy';
+    else if (target === 'terms') url = '/terms';
     else if (target === 'super-admin') url = '/super-admin';
     else if (target === 'workspace-admin') {
       url = workspaceId
@@ -321,6 +330,15 @@ export function App() {
           onNotify={notify}
           launchIntent={launchIntent}
           onClearLaunchIntent={() => setLaunchIntent(null)}
+        />
+      )}
+
+      {(view === 'privacy' || view === 'terms') && (
+        <LegalPage
+          page={view}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onNavigate={(target) => navigateTo(target)}
         />
       )}
 

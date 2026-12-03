@@ -169,7 +169,10 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
       }
 
       const projectedAllocated = current.allocated_tokens + tokenLimit;
-      if (projectedAllocated > current.workspace.total_token_quota) {
+      if (
+        !current.workspace.has_custom_openrouter_key &&
+        projectedAllocated > current.workspace.total_token_quota
+      ) {
         return errorResponse(
           `Tổng hạn mức phân bổ (${projectedAllocated.toLocaleString()}) vượt quá quota Workspace (${current.workspace.total_token_quota.toLocaleString()}). Hạn mức tối đa có thể cấp: ${current.remaining_allocatable_tokens.toLocaleString()} tokens.`,
           400
@@ -236,7 +239,10 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
       }
 
       const projectedAllocated = current.allocated_tokens + tokenLimit;
-      if (projectedAllocated > current.workspace.total_token_quota) {
+      if (
+        !current.workspace.has_custom_openrouter_key &&
+        projectedAllocated > current.workspace.total_token_quota
+      ) {
         return errorResponse(
           `Tổng hạn mức phân bổ (${projectedAllocated.toLocaleString()}) vượt quá hạn mức Workspace (${current.workspace.total_token_quota.toLocaleString()}). Hạn mức còn lại có thể chia: ${current.remaining_allocatable_tokens.toLocaleString()} tokens.`,
           400
@@ -306,7 +312,10 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
 
       const otherMembersAllocated = current.allocated_tokens - targetMember.token_limit;
       const projectedAllocated = otherMembersAllocated + nextLimit;
-      if (projectedAllocated > current.workspace.total_token_quota) {
+      if (
+        !current.workspace.has_custom_openrouter_key &&
+        projectedAllocated > current.workspace.total_token_quota
+      ) {
         const maxForThisMember = Math.max(
           0,
           current.workspace.total_token_quota - otherMembersAllocated

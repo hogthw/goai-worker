@@ -220,6 +220,20 @@ export const WorkspaceApp: React.FC<WorkspaceAppProps> = ({
       attachments: FileAttachment[],
       replaceTurnId?: string
     ) => {
+      // Pre-check client quota state so exhausted Guest or Free Trial users immediately see the upgrade / BYOK modal
+      if (!authSession && guestUsage.tokens_used >= Math.max(1, guestUsage.limit)) {
+        setQuotaModal({ open: true, mode: 'guest_limit' });
+        return;
+      }
+      if (
+        authSession &&
+        !authSession.workspace?.has_custom_openrouter_key &&
+        !authSession.quotaStatus.allowed
+      ) {
+        setQuotaModal({ open: true, mode: 'quota_exceeded' });
+        return;
+      }
+
       stopStreaming();
 
       const agent = getAgentById('general');
@@ -351,6 +365,9 @@ export const WorkspaceApp: React.FC<WorkspaceAppProps> = ({
               workspace: result.meta.workspace ?? null,
               quotaStatus: result.meta.quotaStatus,
             });
+            if (!result.meta.usingCustomKey && !result.meta.quotaStatus.allowed) {
+              setQuotaModal({ open: true, mode: 'quota_exceeded' });
+            }
           }
         }
 
@@ -541,6 +558,8 @@ export const WorkspaceApp: React.FC<WorkspaceAppProps> = ({
       authSession,
       googlePluginEnabled,
       googleSession,
+      guestUsage.limit,
+      guestUsage.tokens_used,
       onNotify,
       onUpdateAuthState,
       stopStreaming,
@@ -670,11 +689,12 @@ export const WorkspaceApp: React.FC<WorkspaceAppProps> = ({
         onToggleTheme={onToggleTheme}
         onToggleInspector={() => setInspectorOpen((v) => !v)}
         onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
-        onOpenKeyModal={() => setQuotaModal({ open: true, mode: 'topup' })}
+        onOpenKeyModal={(mode) => setQuotaModal({ open: true, mode: mode || 'topup' })}
         onOpenPlugins={() => setPluginsModalOpen(true)}
         googlePluginConnected={googlePluginConnected}
         googlePluginEnabled={googlePluginEnabled}
         authSession={authSession}
+        guestUsage={guestUsage}
         onGoogleSignIn={onGoogleSignIn}
         onNavigateSuperAdmin={onNavigateSuperAdmin}
         onNavigateWorkspaceAdmin={() => onNavigateWorkspaceAdmin()}

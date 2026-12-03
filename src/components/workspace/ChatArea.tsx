@@ -4,6 +4,7 @@ import {
   Check,
   Copy,
   Cpu,
+  ExternalLink,
   FileCode2,
   KeyRound,
   LogIn,
@@ -28,6 +29,7 @@ import {
   Conversation,
   DomainConfig,
   FileAttachment,
+  GuestUsageState,
 } from '../../types';
 import { estimateTokens, formatUsd } from '../../data/models';
 import { QUICK_PROMPTS } from '../../data/agents';
@@ -44,11 +46,12 @@ interface ChatAreaProps {
   onToggleTheme: () => void;
   onToggleInspector: () => void;
   onOpenMobileSidebar: () => void;
-  onOpenKeyModal: () => void;
+  onOpenKeyModal: (mode?: 'guest_limit' | 'quota_exceeded' | 'topup') => void;
   onOpenPlugins: () => void;
   googlePluginConnected: boolean;
   googlePluginEnabled: boolean;
   authSession: AuthSession | null;
+  guestUsage: GuestUsageState;
   onGoogleSignIn: () => Promise<void>;
   onNavigateSuperAdmin: () => void;
   onNavigateWorkspaceAdmin: () => void;
@@ -81,6 +84,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   googlePluginConnected,
   googlePluginEnabled,
   authSession,
+  guestUsage,
   onGoogleSignIn,
   onNavigateSuperAdmin,
   onNavigateWorkspaceAdmin,
@@ -101,6 +105,15 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
 
   const workspaceDisplayName =
     authSession?.workspace?.name || domainConfig.workspaceName || 'GOAI WORKER';
+
+  const isGuestExhausted =
+    !authSession && guestUsage.tokens_used >= Math.max(1, guestUsage.limit);
+  const isFreeQuotaExhausted = Boolean(
+    authSession &&
+      !authSession.workspace?.has_custom_openrouter_key &&
+      !authSession.quotaStatus.allowed
+  );
+  const isSendBlocked = isGuestExhausted || isFreeQuotaExhausted;
 
   // Auto-resize textarea
   useEffect(() => {
@@ -155,8 +168,17 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   };
 
   const handleSubmit = () => {
+    if (isStreaming) return;
+    if (isGuestExhausted) {
+      onOpenKeyModal('guest_limit');
+      return;
+    }
+    if (isFreeQuotaExhausted) {
+      onOpenKeyModal('quota_exceeded');
+      return;
+    }
     const trimmed = input.trim();
-    if ((!trimmed && attachments.length === 0) || isStreaming) return;
+    if (!trimmed && attachments.length === 0) return;
     const finalPrompt =
       trimmed || 'Hãy phân tích và tóm tắt chi tiết nội dung các tệp đính kèm.';
     onSendMessage(finalPrompt, attachments);
@@ -240,11 +262,11 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                 <p className="leading-relaxed opacity-90">{resp.errorMessage}</p>
                 <button
                   type="button"
-                  onClick={onOpenKeyModal}
+                  onClick={() => onOpenKeyModal('topup')}
                   className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 font-semibold hover:bg-rose-100/60 dark:hover:bg-rose-950 transition-colors"
                 >
                   <KeyRound className="w-3 h-3" />
-                  <span>Kết nối OpenRouter API Key riêng</span>
+                  <span>Gắn OpenRouter API Key riêng (BYOK)</span>
                 </button>
               </div>
             </div>
@@ -484,6 +506,58 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       {/* ================================================================= */}
       <div className="px-3 sm:px-6 pb-4 pt-2 border-t border-slate-200/70 dark:border-slate-800/80 bg-white/95 dark:bg-slate-950/95 shrink-0">
         <div className="mx-auto max-w-3xl space-y-2.5">
+          {/* Self-Service Freemium / BYOK Exhaustion Banner */}
+          {isFreeQuotaExhausted && (
+            <div className="p-3.5 rounded-2xl bg-gradient-to-r from-rose-50 via-amber-50/70 to-violet-50/70 dark:from-rose-950/45 dark:via-slate-900 dark:to-violet-950/45 border border-rose-200/90 dark:border-rose-800/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-in">
+              <div className="flex items-start gap-2.5 min-w-0">
+                <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+                <p className="text-xs text-slate-800 dark:text-slate-200 leading-relaxed">
+                  <strong>Bạn đã dùng hết gói Token miễn phí trải nghiệm.</strong> Hãy gắn{' '}
+                  <strong>OpenRouter API Key của riêng bạn (BYOK)</strong> để tiếp tục sử dụng không giới hạn.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onOpenKeyModal('quota_exceeded')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 shadow-sm transition-all"
+                >
+                  <KeyRound className="w-3.5 h-3.5" />
+                  <span>Gắn API Key riêng</span>
+                </button>
+                <a
+                  href="https://openrouter.ai/keys"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11.5px] font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <span>openrouter.ai/keys</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            </div>
+          )}
+
+          {isGuestExhausted && (
+            <div className="p-3.5 rounded-2xl bg-gradient-to-r from-amber-50 via-white to-indigo-50/80 dark:from-amber-950/40 dark:via-slate-900 dark:to-indigo-950/40 border border-amber-200/90 dark:border-amber-800/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-in">
+              <div className="flex items-start gap-2.5 min-w-0">
+                <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                <p className="text-xs text-slate-800 dark:text-slate-200 leading-relaxed">
+                  Bạn đã dùng hết <strong>5.000 tokens</strong> dùng thử hôm nay. Đăng nhập{' '}
+                  <strong>Google</strong> ngay để nhận gói Token trải nghiệm lớn hơn (
+                  <strong>100.000 – 200.000 tokens miễn phí</strong>).
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void onGoogleSignIn()}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm shrink-0 transition-colors"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>Đăng nhập Google ngay</span>
+              </button>
+            </div>
+          )}
           {showQuickPrompts && (
             <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 flex flex-wrap gap-1.5 animate-slide-up">
               {QUICK_PROMPTS.map((tpl) => (
@@ -619,12 +693,30 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                 ) : (
                   <button
                     type="button"
-                    disabled={!input.trim() && attachments.length === 0}
+                    disabled={(!input.trim() && attachments.length === 0) && !isSendBlocked}
                     onClick={handleSubmit}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm active:scale-[0.98]"
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white transition-all shadow-sm active:scale-[0.98] ${
+                      isSendBlocked
+                        ? 'bg-violet-600 hover:bg-violet-700'
+                        : 'bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed'
+                    }`}
                   >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>Gửi</span>
+                    {isFreeQuotaExhausted ? (
+                      <>
+                        <KeyRound className="w-3.5 h-3.5" />
+                        <span>Gắn Key (BYOK)</span>
+                      </>
+                    ) : isGuestExhausted ? (
+                      <>
+                        <LogIn className="w-3.5 h-3.5" />
+                        <span>Đăng nhập</span>
+                      </>
+                    ) : (
+                      <>
+                        <Send className="w-3.5 h-3.5" />
+                        <span>Gửi</span>
+                      </>
+                    )}
                   </button>
                 )}
               </div>

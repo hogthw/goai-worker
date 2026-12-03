@@ -226,20 +226,20 @@ export const QuotaUpgradeModal: React.FC<QuotaUpgradeModalProps> = ({
                   <div className="h-full rounded-full bg-gradient-to-r from-amber-500 to-rose-500 w-full" />
                 </div>
                 <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed pt-1">
-                  Đăng nhập bằng tài khoản <strong>Google</strong> để tham gia Workspace công ty, gắn OpenRouter API Key riêng dùng không giới hạn và kết nối Google Workspace (Calendar, Gmail, Drive, Docs, Sheets).
+                  Bạn đã sử dụng hết <strong>5.000 tokens</strong> dùng thử miễn phí trong ngày. Đăng nhập <strong>Google</strong> ngay để nhận gói Token trải nghiệm lớn hơn (<strong>100.000 – 200.000 tokens miễn phí</strong>), khởi tạo Workspace tức thì và kết nối OpenRouter API Key dùng không giới hạn.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 space-y-1">
-                  <Zap className="w-4 h-4 text-violet-500" />
-                  <div className="font-semibold">OpenRouter BYOK</div>
-                  <p className="text-[11px] text-slate-500">Gắn Key riêng dùng không giới hạn.</p>
+                  <Sparkles className="w-4 h-4 text-emerald-500" />
+                  <div className="font-semibold">Tặng 200K Tokens</div>
+                  <p className="text-[11px] text-slate-500">Tạo Workspace kích hoạt tức thì, nhận ngay gói miễn phí.</p>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 space-y-1">
-                  <Sparkles className="w-4 h-4 text-emerald-500" />
-                  <div className="font-semibold">Gia nhập 1 chạm</div>
-                  <p className="text-[11px] text-slate-500">Nhập Mã mời công ty để vào ngay.</p>
+                  <Zap className="w-4 h-4 text-violet-500" />
+                  <div className="font-semibold">OpenRouter BYOK</div>
+                  <p className="text-[11px] text-slate-500">Hết gói tặng gắn Key riêng dùng không giới hạn.</p>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 space-y-1">
                   <ShieldCheck className="w-4 h-4 text-indigo-500" />
@@ -259,15 +259,92 @@ export const QuotaUpgradeModal: React.FC<QuotaUpgradeModalProps> = ({
                 ) : (
                   <LogIn className="w-4 h-4" />
                 )}
-                <span>Đăng nhập Google để tiếp tục</span>
+                <span>Đăng nhập Google để nhận gói Token miễn phí</span>
               </button>
+
+              <p className="text-center text-[11px] text-slate-400 dark:text-slate-500">
+                Bằng việc đăng nhập, bạn đồng ý với{' '}
+                <a
+                  href="/terms"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-indigo-600 dark:text-indigo-400 hover:underline"
+                >
+                  Điều khoản dịch vụ
+                </a>{' '}
+                &amp;{' '}
+                <a
+                  href="/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-indigo-600 dark:text-indigo-400 hover:underline"
+                >
+                  Chính sách bảo mật
+                </a>
+                .
+              </p>
             </div>
           ) : (
             /* Logged-in BYOK OpenRouter API Key Modal */
             <div className="space-y-4">
               {mode === 'quota_exceeded' && (
-                <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
-                  <strong>Hạn mức dùng thử hệ thống đã chạm trần.</strong> Dán OpenRouter API Key riêng của Workspace bên dưới để mở khóa sử dụng không giới hạn ngay lập tức.
+                <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-xs text-rose-900 dark:text-rose-200 leading-relaxed space-y-2">
+                  <p className="font-semibold">
+                    Bạn đã dùng hết gói Token miễn phí trải nghiệm. Hãy gắn OpenRouter API Key của riêng bạn (BYOK) để tiếp tục sử dụng không giới hạn.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <a
+                      href="https://openrouter.ai/keys"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800 text-[11px] font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100/70 transition-colors"
+                    >
+                      <span>Tạo API Key tại openrouter.ai/keys</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                    <a
+                      href="https://openrouter.ai/credits"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                    >
+                      <span>Nạp tiền OpenRouter</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                </div>
+              )}
+
+              {!hasWorkspaceKey && authSession?.workspace && (
+                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/85 dark:border-slate-800 space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-slate-600 dark:text-slate-300">
+                      Gói Token miễn phí của Workspace
+                    </span>
+                    <span className="font-mono font-bold text-slate-900 dark:text-white">
+                      {authSession.workspace.tokens_used.toLocaleString('vi-VN')} /{' '}
+                      {authSession.workspace.total_token_quota.toLocaleString('vi-VN')} tokens
+                    </span>
+                  </div>
+                  <div className="h-1.5 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all ${
+                        authSession.workspace.tokens_used >= authSession.workspace.total_token_quota
+                          ? 'bg-rose-500'
+                          : 'bg-gradient-to-r from-indigo-500 to-violet-500'
+                      }`}
+                      style={{
+                        width: `${Math.min(
+                          100,
+                          Math.round(
+                            (authSession.workspace.tokens_used /
+                              Math.max(1, authSession.workspace.total_token_quota)) *
+                              100
+                          )
+                        )}%`,
+                      }}
+                    />
+                  </div>
                 </div>
               )}
 

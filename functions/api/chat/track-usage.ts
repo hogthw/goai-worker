@@ -38,7 +38,7 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
         return jsonResponse(
           {
             error: 'GUEST_LIMIT_EXCEEDED',
-            message: `Bạn đã dùng hết ${GUEST_DAILY_LIMIT.toLocaleString()} tokens dùng thử miễn phí hôm nay. Đăng nhập Google để nhận thêm hạn mức.`,
+            message: `Bạn đã dùng hết ${GUEST_DAILY_LIMIT.toLocaleString()} tokens dùng thử miễn phí hôm nay. Đăng nhập Google để nhận gói Token trải nghiệm lớn hơn (100.000 – 200.000 tokens miễn phí)!`,
             allowed: false,
             isGuest: true,
             tokens_used: guest.tokens_used,
